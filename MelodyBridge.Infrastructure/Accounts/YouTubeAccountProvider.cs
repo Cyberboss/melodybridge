@@ -1,11 +1,14 @@
 using Google.Apis.Auth.OAuth2;
 using Google.Apis.Auth.OAuth2.Flows;
 using Google.Apis.Auth.OAuth2.Responses;
-using Google.Apis.Util.Store;
-using Microsoft.Extensions.Logging;
-using Google.Apis.YouTube.v3;
 using Google.Apis.Services;
+using Google.Apis.YouTube.v3;
+
 using MelodyBridge.Core;
+using MelodyBridge.Infrastructure.Downloaders;
+
+using Microsoft.Extensions.Logging;
+
 using AccountTokens = MelodyBridge.Core.AccountTokens;
 using IAccountSourceProvider = MelodyBridge.Core.IAccountSourceProvider;
 using Playlist = MelodyBridge.Core.Playlist;
@@ -281,10 +284,14 @@ public class YouTubeAccountProvider : IAccountSourceProvider
             var videoId = item.ContentDetails?.VideoId;
             if (string.IsNullOrWhiteSpace(videoId)) continue;
 
+            var artist = item.Snippet?.VideoOwnerChannelTitle ?? item.Snippet?.ChannelTitle ?? "Unknown";
+
+            artist = YtDlpProcess.CleanChannelName(artist);
+
             tracks.Add(new Track
             {
                 Title = item.Snippet?.Title ?? "Unknown",
-                Artist = item.Snippet?.VideoOwnerChannelTitle ?? item.Snippet?.ChannelTitle ?? "Unknown",
+                Artist = artist,
                 Duration = null,
                 SongID = new SongID(Platform.YouTubeMusic, videoId),
                 PlatformSongID = new SongID(Platform.YouTubeMusic, videoId),
@@ -338,11 +345,14 @@ public class YouTubeAccountProvider : IAccountSourceProvider
                 var videoId = item.ContentDetails?.VideoId;
                 if (string.IsNullOrWhiteSpace(videoId)) continue;
 
+                var artist = item.Snippet?.VideoOwnerChannelTitle ?? item.Snippet?.ChannelTitle ?? "Unknown";
+
+                artist = YtDlpProcess.CleanChannelName(artist);
+
                 tracks.Add(new Track
                 {
                     Title = item.Snippet?.Title ?? "Unknown",
-                    Artist = item.Snippet?.VideoOwnerChannelTitle
-                             ?? item.Snippet?.ChannelTitle ?? "Unknown",
+                    Artist = artist,
                     Duration = null,
                     SongID = new SongID(Platform.YouTubeMusic, videoId),
                     PlatformSongID = new SongID(Platform.YouTubeMusic, videoId),

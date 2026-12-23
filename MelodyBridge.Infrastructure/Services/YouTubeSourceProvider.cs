@@ -1,6 +1,8 @@
 using System.Text.Json;
+
 using MelodyBridge.Core;
 using MelodyBridge.Infrastructure.Downloaders;
+
 using Microsoft.Extensions.Logging;
 
 namespace MelodyBridge.Infrastructure.Services;
@@ -138,12 +140,16 @@ public class YouTubeSourceProvider : ISourceProvider
                         ? entryUrl
                         : location(id);
 
+                    var artist = GetString(entry, "uploader")
+                        ?? GetString(entry, "channel")
+                        ?? "Unknown";
+
+                    artist = YtDlpProcess.CleanChannelName(artist);
+
                     tracks.Add(new Track
                     {
                         Title = GetString(entry, "title") ?? "Unknown",
-                        Artist = GetString(entry, "uploader")
-                            ?? GetString(entry, "channel")
-                            ?? "Unknown",
+                        Artist = artist,
                         Duration = duration,
                         SongID = new SongID(platform, id),
                         PlatformSongID = new SongID(platform, id),
