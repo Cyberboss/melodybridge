@@ -73,7 +73,6 @@ public class YouTubeSourceProvider : ISourceProvider
     private static Task<(int exit, string stdout, string stderr)> FetchPlaylistJsonAsync(string url)
         => YtDlpProcess.RunAsync(new[]
         {
-            "--flat-playlist",
             "--dump-single-json",
             "--no-warnings",
             "--skip-download",
@@ -146,10 +145,13 @@ public class YouTubeSourceProvider : ISourceProvider
 
                     artist = YtDlpProcess.CleanChannelName(artist);
 
-                    tracks.Add(new Track
+                    var track = new Track
                     {
                         Title = GetString(entry, "title") ?? "Unknown",
                         Artist = artist,
+                        Album = GetString(entry, "album"),
+                        AlbumArtist = GetString(entry, "album_artist"),
+                        CoverUrl = GetString(entry, "thumbnail"),
                         Duration = duration,
                         SongID = new SongID(platform, id),
                         PlatformSongID = new SongID(platform, id),
@@ -157,7 +159,9 @@ public class YouTubeSourceProvider : ISourceProvider
                         SyncStatus = SyncStatus.Pending,
                         MediaType = MediaType.MP3,
                         CurrentTrackLocation = new FileLocation(trackUrl),
-                    });
+                    };
+
+                    tracks.Add(track);
                 }
             }
 

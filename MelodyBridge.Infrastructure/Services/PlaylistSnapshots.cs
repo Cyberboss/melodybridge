@@ -2,6 +2,7 @@ using MelodyBridge.Core;
 using MelodyBridge.Infrastructure.Accounts;
 using MelodyBridge.Infrastructure.AppleMusic;
 using MelodyBridge.Infrastructure.Data;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -86,7 +87,8 @@ internal sealed class PlaylistSnapshots
                             SpotifySourceProvider.ExtractPlaylistId(sourceIdentifier), ct),
                     Platform.YouTubeMusic when account is YouTubeAccountProvider youtube =>
                         await youtube.TryGetPlaylistViaAccountAsync(
-                            YouTubeSourceProvider.GetPlaylistId(sourceIdentifier), ct),
+                            YouTubeSourceProvider.GetPlaylistId(sourceIdentifier),
+                            ct),
                     Platform.AppleMusic when account is AppleMusicAccountProvider apple =>
                         await apple.TryGetPlaylistViaAccountAsync(sourceIdentifier, ct),
                     _ => null,
@@ -989,7 +991,8 @@ internal sealed class PlaylistSnapshots
     }
 
     /// <summary>The account a liked-songs source belongs to, or null.</summary>
-    private IAccountSourceProvider? ResolveLikedAccount(string sourceUrl)    {
+    private IAccountSourceProvider? ResolveLikedAccount(string sourceUrl)
+    {
         var source = sourceUrl.Trim();
         if (source.Equals(SpotifyAccountProvider.LikedSourceUrl, StringComparison.OrdinalIgnoreCase))
             return _accountProviders.FirstOrDefault(a => string.Equals(
