@@ -1,7 +1,14 @@
 using Google.Apis.Auth.OAuth2;
 using Google.Apis.Auth.OAuth2.Flows;
 using Google.Apis.Auth.OAuth2.Responses;
+using Google.Apis.Services;
 using Google.Apis.Util.Store;
+using Google.Apis.YouTube.v3;
+
+using MelodyBridge.Core;
+using MelodyBridge.Infrastructure.Downloaders;
+using MelodyBridge.Infrastructure.Services;
+
 using Microsoft.Extensions.Logging;
 using Google.Apis.YouTube.v3;
 using Google.Apis.Services;
@@ -35,14 +42,18 @@ public class YouTubeAccountProvider : IAccountSourceProvider
     private readonly AccountTokenStore _tokens;
     private readonly ILogger<YouTubeAccountProvider> _logger;
 
+    private readonly YouTubeSourceProvider? _sourceProvider;
+
     public string Name => ProviderName;
 
     public YouTubeAccountProvider(
         AccountTokenStore tokens,
-        ILogger<YouTubeAccountProvider> logger)
+        ILogger<YouTubeAccountProvider> logger,
+        YouTubeSourceProvider? sourceProvider = null)
     {
         _tokens = tokens;
         _logger = logger;
+        _sourceProvider = sourceProvider;
     }
 
     public virtual async Task<bool> IsConnectedAsync(CancellationToken ct = default)
@@ -300,7 +311,7 @@ public class YouTubeAccountProvider : IAccountSourceProvider
             });
         }
 
-        await FillDurationsAsync(service, tracks, ct);
+        await FillDurationsAsync(likedId, service, tracks, ct);
 
         _logger.LogInformation("Fetched YouTube liked songs: {Count}", tracks.Count);
 
@@ -360,7 +371,7 @@ public class YouTubeAccountProvider : IAccountSourceProvider
                 });
             }
 
-            await FillDurationsAsync(service, tracks, ct);
+            await FillDurationsAsync(playlistId, service, tracks, ct);
 
             return new Playlist
             {
@@ -409,7 +420,7 @@ public class YouTubeAccountProvider : IAccountSourceProvider
     /// hit is what that gate exists for). Best effort: a failed batch
     /// leaves those durations unknown instead of failing the fetch.
     /// </summary>
-    private async Task FillDurationsAsync(YouTubeService service, List<Track> tracks, CancellationToken ct)
+    private async Task FillDurationsAsync(string playlistId, YouTubeService service, List<Track> tracks, CancellationToken ct)
     {
         foreach (var batch in tracks.Chunk(50))
         {
@@ -439,6 +450,20 @@ public class YouTubeAccountProvider : IAccountSourceProvider
             {
                 _logger.LogWarning(ex,
                     "Could not backfill YouTube durations for a batch of {Count}; leaving them unknown", batch.Length);
+            }
+        }
+
+        if (_sourceProvider == null)
+            return;
+
+        var ytDlpPlaylist = await _sourceProvider.GetPlaylistAsync(playlistId);
+        foreach (var track in ytDlpPlaylist.Tracks!)
+        {
+            foreach (var localTrack in tracks.Where(x => x.PlatformSongID!.Platform == track.PlatformSongID!.Platform && x.PlatformSongID.ID == x.PlatformSongID.ID))
+            {
+                localTrack.Album = track.Album;
+                localTrack.AlbumArtist = track.AlbumArtist;
+                localTrack.CoverUrl = track.CoverUrl;
             }
         }
     }
