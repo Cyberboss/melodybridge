@@ -1,6 +1,8 @@
 using System.Text.Json;
+
 using MelodyBridge.Core;
 using MelodyBridge.Infrastructure.Downloaders;
+
 using Microsoft.Extensions.Logging;
 
 namespace MelodyBridge.Infrastructure.Services;
@@ -62,7 +64,7 @@ public class YouTubeSourceProvider : ISourceProvider
             throw new InvalidOperationException($"Failed to fetch playlist after a retry: {Truncate(stderr)}");
         }
 
-        var playlist = ParsePlaylistJson(stdout, url);
+        var playlist = await ParsePlaylistJson(stdout, url);
         _logger.LogInformation("Fetched YouTube playlist '{Title}' with {Count} tracks",
             playlist.Name, playlist.Tracks?.Count ?? 0);
         return playlist;
@@ -71,6 +73,7 @@ public class YouTubeSourceProvider : ISourceProvider
     private static Task<(int exit, string stdout, string stderr)> FetchPlaylistJsonAsync(string url)
         => YtDlpProcess.RunAsync(new[]
         {
+            "--flat-playlist",
             "--dump-single-json",
             "--no-warnings",
             "--skip-download",
@@ -82,7 +85,7 @@ public class YouTubeSourceProvider : ISourceProvider
     /// description, cover and one Track per usable entry. Internal so the
     /// offline tests pin the mapping against a real response shape.
     /// </summary>
-    internal static Playlist ParsePlaylistJson(string stdout, string url)
+    internal static ValueTask<Playlist> ParsePlaylistJson(string stdout, string url)
         => ParseFlatPlaylist(stdout, url, Platform.YouTubeMusic,
             id => $"https://www.youtube.com/watch?v={id}");
 
@@ -91,7 +94,7 @@ public class YouTubeSourceProvider : ISourceProvider
     /// YouTube and SoundCloud providers, so only the platform and the
     /// fallback location differ.
     /// </summary>
-    internal static Playlist ParseFlatPlaylist(
+    internal static async ValueTask<Playlist> ParseFlatPlaylist(
         string stdout, string url, Platform platform, Func<string, string> location,
         Func<JsonElement, bool>? entryFilter = null)
     {
@@ -147,9 +150,6 @@ public class YouTubeSourceProvider : ISourceProvider
                     {
                         Title = GetString(entry, "title") ?? "Unknown",
                         Artist = string.IsNullOrWhiteSpace(artist) ? "Unknown" : artist,
-                        Album = GetString(entry, "album"),
-                        AlbumArtist = GetString(entry, "album_artist"),
-                        CoverUrl = GetString(entry, "thumbnail"),
                         Duration = duration,
                         SongID = new SongID(platform, id),
                         PlatformSongID = new SongID(platform, id),
@@ -158,6 +158,22 @@ public class YouTubeSourceProvider : ISourceProvider
                         MediaType = MediaType.MP3,
                         CurrentTrackLocation = new FileLocation(trackUrl),
                     };
+
+                    var detailsJson = await FetchPlaylistJsonAsync($"https://music.youtube.com/watch?v={id}");
+                    JsonDocument doc2;
+                    try
+                    {
+                        doc2 = JsonDocument.Parse(stdout);
+                    }
+                    catch (JsonException ex)
+                    {
+                        throw new InvalidOperationException($"yt-dlp returned unreadable JSON for the video {id}", ex);
+                    }
+
+                    var root2 = doc2.RootElement;
+                    track.Album = GetString(root2, "album");
+                    track.AlbumArtist = GetString(root2, "album_artist");
+                    track.CoverUrl = GetString(root2, "thumbnail");
 
                     tracks.Add(track);
                 }

@@ -1,6 +1,8 @@
 using System.Text.Json;
+
 using MelodyBridge.Core;
 using MelodyBridge.Infrastructure.Services;
+
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace MelodyBridge.Tests.Services;
@@ -89,10 +91,10 @@ public class SoundCloudSourceProviderTests
     }
 
     [Test]
-    public void ParseFlatPlaylist_MapsRealEntries_AndFiltersPreviews()
+    public async Task ParseFlatPlaylist_MapsRealEntries_AndFiltersPreviews()
     {
         var filtered = 0;
-        var playlist = YouTubeSourceProvider.ParseFlatPlaylist(
+        var playlist = await YouTubeSourceProvider.ParseFlatPlaylist(
             SetJson(FullEntry, PreviewEntry),
             "https://soundcloud.com/daftpunkofficialmusic/sets/discovery-8",
             Platform.Soundcloud,
@@ -126,10 +128,10 @@ public class SoundCloudSourceProviderTests
     }
 
     [Test]
-    public void ParseFlatPlaylist_FallsBackToTheIdPattern()
+    public async Task ParseFlatPlaylist_FallsBackToTheIdPattern()
     {
         // A bare SoundCloud id (no webpage_url) still gets a usable location.
-        var playlist = YouTubeSourceProvider.ParseFlatPlaylist(
+        var playlist = await YouTubeSourceProvider.ParseFlatPlaylist(
             SetJson("""{"id":"123","title":"Track","uploader":"Artist","duration":100}"""),
             "https://soundcloud.com/x/sets/y",
             Platform.Soundcloud,

@@ -1,6 +1,8 @@
 using System.Text.Json;
+
 using MelodyBridge.Core;
 using MelodyBridge.Infrastructure.Downloaders;
+
 using Microsoft.Extensions.Logging;
 
 namespace MelodyBridge.Infrastructure.Services;
@@ -62,7 +64,7 @@ public class SoundCloudSourceProvider : ISourceProvider
         // and the Go+ previews are reported instead of silently lost.
         var declared = CountEntries(stdout);
         var previews = 0;
-        var playlist = YouTubeSourceProvider.ParseFlatPlaylist(
+        var playlist = await YouTubeSourceProvider.ParseFlatPlaylist(
             stdout, url, Platform.Soundcloud,
             id => id.StartsWith("http", StringComparison.OrdinalIgnoreCase)
                 ? id

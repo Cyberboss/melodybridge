@@ -1,4 +1,5 @@
 using System.Text.Json;
+
 using MelodyBridge.Core;
 using MelodyBridge.Infrastructure.Services;
 
@@ -96,9 +97,9 @@ public class YouTubeSourceProviderTests
     }
 
     [Test]
-    public void ParsePlaylistJson_RealFlatShape_MapsTracksAndCover()
+    public async Task ParsePlaylistJson_RealFlatShape_MapsTracksAndCover()
     {
-        var playlist = YouTubeSourceProvider.ParsePlaylistJson("""
+        var playlist = await YouTubeSourceProvider.ParsePlaylistJson("""
             {
               "id": "PL123",
               "title": "My Mix",
@@ -139,9 +140,9 @@ public class YouTubeSourceProviderTests
     }
 
     [Test]
-    public void ParsePlaylistJson_UnavailableEntries_AreSkipped()
+    public async Task ParsePlaylistJson_UnavailableEntries_AreSkipped()
     {
-        var playlist = YouTubeSourceProvider.ParsePlaylistJson("""
+        var playlist = await YouTubeSourceProvider.ParsePlaylistJson("""
             {
               "title": "Mix",
               "entries": [
@@ -160,9 +161,9 @@ public class YouTubeSourceProviderTests
     }
 
     [Test]
-    public void ParsePlaylistJson_NoEntries_YieldsAnEmptyPlaylist()
+    public async Task ParsePlaylistJson_NoEntries_YieldsAnEmptyPlaylist()
     {
-        var playlist = YouTubeSourceProvider.ParsePlaylistJson(
+        var playlist = await YouTubeSourceProvider.ParsePlaylistJson(
             """{"title": "Empty", "entries": []}""",
             "https://www.youtube.com/playlist?list=PL2");
 
@@ -172,10 +173,11 @@ public class YouTubeSourceProviderTests
     }
 
     [Test]
-    public void ParsePlaylistJson_UnreadableJson_ThrowsAClearError()
+    public async Task ParsePlaylistJson_UnreadableJson_ThrowsAClearError()
     {
+        var result = await YouTubeSourceProvider.ParsePlaylistJson("not json at all", "https://x/y?list=PL3");
         Assert.That(
-            () => YouTubeSourceProvider.ParsePlaylistJson("not json at all", "https://x/y?list=PL3"),
+            () => result,
             Throws.TypeOf<InvalidOperationException>().With.Message.Contains("unreadable JSON"));
     }
 
@@ -195,9 +197,9 @@ public class YouTubeSourceProviderTests
     }
 
     [Test]
-    public void ParsePlaylistJson_YouTubeTopicAndVevoChannels_AreCleaned()
+    public async Task ParsePlaylistJson_YouTubeTopicAndVevoChannels_AreCleaned()
     {
-        var playlist = YouTubeSourceProvider.ParsePlaylistJson("""
+        var playlist = await YouTubeSourceProvider.ParsePlaylistJson("""
             {
               "id": "PL999",
               "title": "Topic Mix",
@@ -218,9 +220,9 @@ public class YouTubeSourceProviderTests
     }
 
     [Test]
-    public void ParseFlatPlaylist_SoundCloud_DoesNotStripYouTubeSuffixes()
+    public async Task ParseFlatPlaylist_SoundCloud_DoesNotStripYouTubeSuffixes()
     {
-        var playlist = YouTubeSourceProvider.ParseFlatPlaylist("""
+        var playlist = await YouTubeSourceProvider.ParseFlatPlaylist("""
             {
               "id": "SC1",
               "title": "SC Mix",
