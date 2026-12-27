@@ -161,7 +161,6 @@ public class YouTubeSourceProvider : ISourceProvider
 
                     var detailsJson = await YtDlpProcess.RunAsync(new[]
                     {
-                        "--flat-playlist",
                         "--dump-single-json",
                         "--no-warnings",
                         "--skip-download",
