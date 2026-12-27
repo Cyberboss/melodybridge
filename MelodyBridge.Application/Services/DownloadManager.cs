@@ -645,7 +645,19 @@ public class DownloadManager : IDownloadManager
 
                         // Gross duration mismatch: a preview or an unrelated
                         // edit is the wrong track, reject before spending bytes.
-                        if (!FuzzyMatcher.DurationPlausible(query.ExpectedDuration, candidate.Duration))
+                        // Self-search providers (YouTube, SoundCloud, Archive.org)
+                        // use the tighter +/-20s gate.
+                        var isSelfSearch = downloader.Id.ToLowerInvariant() is
+                            MelodyBridge.Infrastructure.SearchProviders.YtDlpSearchProvider.DownloaderId
+                            or MelodyBridge.Infrastructure.SearchProviders.SoundCloudSearchProvider.DownloaderId
+                            or MelodyBridge.Infrastructure.SearchProviders.ArchiveOrgSearchProvider.DownloaderId;
+                        var durationOk = isSelfSearch
+                            ? FuzzyMatcher.DurationPlausibleStrict(
+                                query.ExpectedDuration,
+                                candidate.Duration,
+                                MelodyBridge.Infrastructure.SearchProviders.YtDlpSearchProvider.StrictDurationTolerance)
+                            : FuzzyMatcher.DurationPlausible(query.ExpectedDuration, candidate.Duration);
+                        if (!durationOk)
                         {
                             skippedByDuration++;
                             _logger.LogDebug(
