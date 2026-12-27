@@ -4,8 +4,8 @@ using MelodyBridge.Core;
 using MelodyBridge.Infrastructure.Accounts;
 using MelodyBridge.Infrastructure.AppleMusic;
 using MelodyBridge.Infrastructure.Cloudflare;
-using MelodyBridge.Infrastructure.Deezer;
 using MelodyBridge.Infrastructure.Data;
+using MelodyBridge.Infrastructure.Deezer;
 using MelodyBridge.Infrastructure.Downloaders;
 using MelodyBridge.Infrastructure.Endpoints;
 using MelodyBridge.Infrastructure.FlacMusic;
@@ -19,6 +19,7 @@ using MelodyBridge.Infrastructure.Scanning;
 using MelodyBridge.Infrastructure.SearchProviders;
 using MelodyBridge.Infrastructure.Services;
 using MelodyBridge.Infrastructure.Tidal;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -432,7 +433,8 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<ILogger<AppleMusicApiClient>>()));
 
         // Source providers (playlists)
-        services.AddSingleton<ISourceProvider, YouTubeSourceProvider>();
+        services.AddSingleton<YouTubeSourceProvider>();
+        services.AddSingleton<ISourceProvider>(sp => sp.GetRequiredService<YouTubeSourceProvider>());
         services.AddSingleton<ISourceProvider, SpotifySourceProvider>();
         services.AddSingleton<ISourceProvider>(sp =>
             new AppleMusicSourceProvider(
