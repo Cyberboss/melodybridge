@@ -159,11 +159,18 @@ public class YouTubeSourceProvider : ISourceProvider
                         CurrentTrackLocation = new FileLocation(trackUrl),
                     };
 
-                    var detailsJson = await FetchPlaylistJsonAsync($"https://music.youtube.com/watch?v={id}");
+                    var detailsJson = await YtDlpProcess.RunAsync(new[]
+                    {
+                        "--flat-playlist",
+                        "--dump-single-json",
+                        "--no-warnings",
+                        "--skip-download",
+                        $"https://music.youtube.com/watch?v={id}",
+                    }, TimeSpan.FromMinutes(3), CancellationToken.None);
                     JsonDocument doc2;
                     try
                     {
-                        doc2 = JsonDocument.Parse(stdout);
+                        doc2 = JsonDocument.Parse(detailsJson.stdout);
                     }
                     catch (JsonException ex)
                     {
