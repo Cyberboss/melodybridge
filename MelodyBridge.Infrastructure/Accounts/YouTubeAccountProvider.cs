@@ -2,17 +2,13 @@ using Google.Apis.Auth.OAuth2;
 using Google.Apis.Auth.OAuth2.Flows;
 using Google.Apis.Auth.OAuth2.Responses;
 using Google.Apis.Services;
-using Google.Apis.Util.Store;
 using Google.Apis.YouTube.v3;
 
 using MelodyBridge.Core;
-using MelodyBridge.Infrastructure.Downloaders;
 using MelodyBridge.Infrastructure.Services;
 
 using Microsoft.Extensions.Logging;
-using Google.Apis.YouTube.v3;
-using Google.Apis.Services;
-using MelodyBridge.Core;
+
 using AccountTokens = MelodyBridge.Core.AccountTokens;
 using IAccountSourceProvider = MelodyBridge.Core.IAccountSourceProvider;
 using Playlist = MelodyBridge.Core.Playlist;
@@ -457,13 +453,13 @@ public class YouTubeAccountProvider : IAccountSourceProvider
             return;
 
         var ytDlpPlaylist = await _sourceProvider.GetPlaylistAsync(playlistId);
-        foreach (var track in ytDlpPlaylist.Tracks!)
+        foreach (var freshMetadataTrack in ytDlpPlaylist.Tracks!)
         {
-            foreach (var localTrack in tracks.Where(x => x.PlatformSongID!.Platform == track.PlatformSongID!.Platform && x.PlatformSongID.ID == x.PlatformSongID.ID))
+            foreach (var localTrack in tracks.Where(x => x.PlatformSongID!.Platform == freshMetadataTrack.PlatformSongID!.Platform && x.PlatformSongID.ID == freshMetadataTrack.PlatformSongID.ID))
             {
-                localTrack.Album = track.Album;
-                localTrack.AlbumArtist = track.AlbumArtist;
-                localTrack.CoverUrl = track.CoverUrl;
+                localTrack.Album = freshMetadataTrack.Album;
+                localTrack.AlbumArtist = freshMetadataTrack.AlbumArtist;
+                localTrack.CoverUrl = freshMetadataTrack.CoverUrl;
             }
         }
     }
